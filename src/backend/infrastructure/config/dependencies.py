@@ -20,6 +20,7 @@ from backend.application.applications.apply_liveness.port import IApplyLivenessU
 from backend.application.applications.archive_application.handler import ArchiveApplicationHandler
 from backend.application.applications.archive_application.port import IArchiveApplicationUseCase
 from backend.application.applications.attach_skill_match.handler import AttachSkillMatchHandler
+from backend.application.applications.workspace import LogEventsHandler, SaveWorkspaceHandler
 from backend.application.applications.attach_skill_match.port import IAttachSkillMatchUseCase
 from backend.application.applications.create_application.handler import CreateApplicationHandler
 from backend.application.applications.create_application.port import ICreateApplicationUseCase
@@ -241,6 +242,14 @@ def get_enrich_role_use_case(repository: ApplicationRepositoryDep) -> IEnrichRol
 
 def get_attach_skill_match_use_case(repository: ApplicationRepositoryDep) -> IAttachSkillMatchUseCase:
     return AttachSkillMatchHandler(repository=repository)
+
+
+def get_save_workspace_use_case(repository: ApplicationRepositoryDep) -> SaveWorkspaceHandler:
+    return SaveWorkspaceHandler(repository=repository)
+
+
+def get_log_events_use_case(repository: ApplicationRepositoryDep) -> LogEventsHandler:
+    return LogEventsHandler(repository=repository)
 
 
 def get_update_contact_stage_use_case(repository: ApplicationRepositoryDep) -> IUpdateContactStageUseCase:

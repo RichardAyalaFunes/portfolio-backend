@@ -48,6 +48,10 @@ class IJobApplicationRepository(ABC):
         """Full update of an existing row, keyed by application.id."""
 
     @abstractmethod
+    async def save_workspace(self, application: JobApplication) -> None:
+        """Write ONLY the workspace column of an existing row (same reason as save_skill_match)."""
+
+    @abstractmethod
     async def save_skill_match(self, application: JobApplication) -> None:
         """Write ONLY the skill_match column of an existing row, keyed by application.id.
 

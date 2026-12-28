@@ -42,6 +42,9 @@ class FakeApplicationRepository(IJobApplicationRepository):
         self.rows[str(application.id)] = copy.deepcopy(application)
         return copy.deepcopy(application)
 
+    async def save_workspace(self, application: JobApplication) -> None:  # noqa: D401
+        return None  # these fakes keep the entity itself; nothing separate to persist
+
     async def save_skill_match(self, application):
         self.rows[str(application.id)].skill_match = copy.deepcopy(application.skill_match)
 

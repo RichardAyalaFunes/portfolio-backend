@@ -92,6 +92,14 @@ class SupabaseJobApplicationRepository(IJobApplicationRepository):
         )
         return row_to_entity(response.data[0])
 
+    async def save_workspace(self, application: JobApplication) -> None:
+        await (
+            self._client.table(TABLE)
+            .update({"workspace": application.workspace})
+            .eq("id", str(application.id))
+            .execute()
+        )
+
     async def save_skill_match(self, application: JobApplication) -> None:
         await (
             self._client.table(TABLE)

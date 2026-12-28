@@ -121,9 +121,19 @@ class InMemoryApplicationRepository(IJobApplicationRepository):
             raise LookupError(f"no job_applications row {key}")
         row = copy.deepcopy(entity_to_row(application))
         row["created_at"] = stored["created_at"]  # the real update() never writes it
+        if "workspace" in stored:
+            row["workspace"] = stored["workspace"]  # not in entity_to_row: update() never sends it
         row["updated_at"] = _now()  # trg_job_applications_updated_at
         self._rows[key] = row
         return row_to_entity(copy.deepcopy(row))
+
+    async def save_workspace(self, application: JobApplication) -> None:
+        key = str(application.id)
+        stored = self._rows.get(key)
+        if stored is None:
+            raise LookupError(f"no job_applications row {key}")
+        stored["workspace"] = copy.deepcopy(application.workspace)
+        stored["updated_at"] = _now()
 
     async def save_skill_match(self, application: JobApplication) -> None:
         key = str(application.id)

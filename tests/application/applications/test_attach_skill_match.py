@@ -317,6 +317,9 @@ class OwnerSavesMidBatch(InMemoryApplicationRepository):
         self._target_id = target_id
         self._fired = False
 
+    async def save_workspace(self, application: JobApplication) -> None:  # noqa: D401
+        return None  # these fakes keep the entity itself; nothing separate to persist
+
     async def save_skill_match(self, application) -> None:
         await super().save_skill_match(application)
         if self._fired:

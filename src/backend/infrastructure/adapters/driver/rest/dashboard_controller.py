@@ -57,6 +57,7 @@ from backend.application.applications.update_contact_stage.port import IUpdateCo
 from backend.application.auth.errors import AccountLockedError, InvalidPasswordError, InvalidTokenError
 from backend.application.auth.login.command import LoginCommand
 from backend.application.auth.login.port import ILoginUseCase
+from backend.application.applications.workspace import EventItem, LogEventsHandler, SaveWorkspaceHandler
 from backend.application.auth.verify_token.command import VerifyTokenCommand
 from backend.application.auth.verify_token.port import IVerifyTokenUseCase
 from backend.domain.applications.entities.job_application import JobApplication
@@ -67,6 +68,8 @@ from backend.infrastructure.config.dependencies import (
     get_apply_liveness_use_case,
     get_archive_application_use_case,
     get_attach_skill_match_use_case,
+    get_log_events_use_case,
+    get_save_workspace_use_case,
     get_create_application_use_case,
     get_enrich_role_use_case,
     get_feedback_use_case,
@@ -148,6 +151,7 @@ class ApplicationResponse(BaseModel):
     contacts: list[dict[str, Any]] = Field(default_factory=list)
     application_form: dict[str, Any] = Field(default_factory=dict)
     skill_match: dict[str, Any] = Field(default_factory=dict)
+    workspace: dict[str, Any] = Field(default_factory=dict)
     secondary_lanes: list[str] = Field(default_factory=list)
     discovery_queries: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
@@ -342,6 +346,21 @@ def _to_response(application: JobApplication, *, light_skill_match: bool = False
     response = ApplicationResponse.model_validate(application)
     if light_skill_match and response.skill_match:
         response.skill_match = {key: value for key, value in response.skill_match.items() if key != "rows"}
+    if light_skill_match and response.workspace:
+        # The table needs stage dates, salary, links and the latest activity; the doc and
+        # the artifact bodies come with the detail call.
+        ws = response.workspace
+        activity = ws.get("activity") or []
+        latest = max(activity, key=lambda e: e.get("date") or "", default=None)
+        response.workspace = {
+            "stage_dates": ws.get("stage_dates") or {},
+            "money": ws.get("money") or {},
+            "links": ws.get("links") or [],
+            "activity": [latest] if latest else [],
+            "artifact_count": len(ws.get("artifacts") or []),
+            **({"outcome": ws["outcome"]} if ws.get("outcome") else {}),
+            **({"standby": True} if ws.get("standby") else {}),
+        }
     return response
 
 
@@ -663,6 +682,59 @@ async def attach_skill_match(
         )
     )
     return SkillMatchResponseModel(**result.__dict__)
+
+
+class WorkspaceRequest(BaseModel):
+    workspace: dict[str, Any]
+
+
+@router.put("/applications/{application_id}/workspace", response_model=ApplicationResponse)
+async def save_workspace(
+    application_id: str,
+    body: WorkspaceRequest,
+    _device: CurrentDeviceDep,
+    use_case: Annotated[SaveWorkspaceHandler, Depends(get_save_workspace_use_case)],
+) -> ApplicationResponse:
+    """Replace the role's workspace (stage dates, salary, links, activity, artifacts, notes)."""
+    try:
+        application = await use_case.execute(application_id, body.workspace)
+    except NotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except InvalidValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _to_response(application)
+
+
+class EventRequestItem(BaseModel):
+    application_id: Optional[str] = None
+    jd_url: Optional[str] = None
+    text: str
+    kind: str = "note"
+    src: str = "Claude"
+    date: Optional[str] = None
+    stage: Optional[str] = None
+    artifact: Optional[dict[str, Any]] = None
+
+
+class EventsRequest(BaseModel):
+    items: list[EventRequestItem]
+
+
+class EventsResponseModel(BaseModel):
+    logged: int
+    unmatched: list[str]
+    invalid: list[str]
+
+
+@router.post("/events", response_model=EventsResponseModel, dependencies=[IngestAuthDep])
+async def log_events(
+    body: EventsRequest,
+    use_case: Annotated[LogEventsHandler, Depends(get_log_events_use_case)],
+) -> EventsResponseModel:
+    """Agents log what they did on a role: a dated entry, optionally a stage reached
+    (stage) and something they made for it (artifact: CV, form answers, email...)."""
+    result = await use_case.execute([EventItem(**i.model_dump()) for i in body.items])
+    return EventsResponseModel(**result.__dict__)
 
 
 @router.post("/rules", response_model=PublishRulesResponseModel, dependencies=[IngestAuthDep])
