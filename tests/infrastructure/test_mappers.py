@@ -42,5 +42,6 @@ def test_every_aggregate_field_is_written_to_the_row():
     row = entity_to_row(make_application())
     fields = {f.name for f in dataclasses.fields(JobApplication) if not f.name.startswith("_")}
 
-    assert fields - set(row) == set()
+    # workspace is written only by save_workspace, never by a whole-row update.
+    assert fields - set(row) == {"workspace"}
     assert "skill_match" in fields

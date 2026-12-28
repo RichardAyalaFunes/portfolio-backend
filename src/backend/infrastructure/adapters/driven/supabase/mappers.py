@@ -53,6 +53,9 @@ def row_to_entity(row: dict[str, Any]) -> JobApplication:
         contacts=row.get("contacts") or [],
         application_form=row.get("application_form") or {},
         skill_match=row.get("skill_match") or {},
+        # Read here, but never written by entity_to_row: only save_workspace writes it, so a
+        # whole-row update from an older snapshot cannot revert it.
+        workspace=row.get("workspace") or {},
         **kwargs,
     )
 

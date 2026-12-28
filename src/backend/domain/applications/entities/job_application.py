@@ -68,6 +68,8 @@ class JobApplication(AggregateRoot[ApplicationId]):
     contacts: list[dict[str, Any]] = field(default_factory=list)
     application_form: dict[str, Any] = field(default_factory=dict)
     skill_match: dict[str, Any] = field(default_factory=dict)
+    # Stage dates, salary, links, activity log, artifacts and the notes doc (domain.applications.workspace).
+    workspace: dict[str, Any] = field(default_factory=dict)
     secondary_lanes: list[str] = field(default_factory=list)
     discovery_queries: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
@@ -187,6 +189,10 @@ class JobApplication(AggregateRoot[ApplicationId]):
         An agent write like contacts/application_form, never a review: it does not
         call mark_reviewed()."""
         self.skill_match = payload
+
+    def set_workspace(self, workspace: dict[str, Any]) -> None:
+        """Replace the role's workspace. `workspace` is what normalize_workspace returned."""
+        self.workspace = workspace
 
     def update_contact_stage(self, contact_id: str, stage: str) -> bool:
         """Richard's one write to this structure. Returns False if no contact matches."""
