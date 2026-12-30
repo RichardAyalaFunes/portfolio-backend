@@ -17,8 +17,8 @@ tests/domain/applications/test_identity.py for the cases that pin them down):
    duplication baked into its identity_key.
 2. norm_company collapses "SA" (undotted) into a noise word but not "S.A."
    (dotted) — the dots split it into two single-letter tokens ("s", "a")
-   that COMPANY_NOISE doesn't list. "Qubika S.A." and "Qubika" are therefore
-   NOT recognized as the same company, while "Qubika SA" would be.
+   that COMPANY_NOISE doesn't list. "Brightwave S.A." and "Brightwave" are therefore
+   NOT recognized as the same company, while "Brightwave SA" would be.
 """
 
 from __future__ import annotations
